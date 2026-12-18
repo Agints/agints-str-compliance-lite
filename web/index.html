@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>City of Meadowbrook — Agints STR Compliance Lite</title>
+  <style>
+    :root { --bg:#eef3f7; --navy:#11294b; --brand:#1b5e96; --ink:#12253c; --muted:#50657a; --line:#d3dfe9; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+    header { background:var(--navy); color:#fff; padding:14px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+    header h1 { margin:0; font-size:17px; }
+    header .sub { font-size:12px; color:#b9d4ee; }
+    header a { color:#d8ecff; font-size:12.5px; margin-left:14px; text-decoration:none; font-weight:600; }
+    main { max-width:1160px; margin:20px auto; padding:0 20px 36px; display:grid; grid-template-columns:1.35fr 0.65fr; gap:16px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+    h2 { margin:0 0 12px; font-size:15.5px; color:var(--navy); }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { text-align:left; padding:8px 6px; border-bottom:1px solid #e6edf4; }
+    th { color:var(--muted); font-weight:600; }
+    label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin:8px 0 4px; }
+    input { width:100%; padding:8px 10px; border:1px solid #c4d3e2; border-radius:8px; font-size:13.5px; }
+    .btn { margin-top:12px; background:var(--brand); color:#fff; border:0; border-radius:8px; padding:9px 14px; font-weight:700; cursor:pointer; }
+    .btn-sm { background:#fff; color:#b91c1c; border:1px solid #fca5a5; border-radius:6px; padding:4px 8px; font-size:11.5px; font-weight:700; cursor:pointer; }
+    footer { text-align:center; font-size:12px; color:var(--muted); padding:8px 20px 26px; }
+    footer a { color:var(--brand); font-weight:600; text-decoration:none; }
+    @media (max-width:860px) { main { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>City of Meadowbrook — Agints STR Compliance Lite</h1>
+      <div class="sub">Open-Source Municipal Short-Term Rental Permit &amp; HOT Tax Sandbox (Apache 2.0)</div>
+    </div>
+    <div>
+      <a href="/docs" target="_blank">OpenAPI /docs</a>
+      <a href="/api/export/permits.csv">Export CSV</a>
+      <a href="https://agints.com/products/" target="_blank">Enterprise Edition ↗</a>
+    </div>
+  </header>
+  <main>
+    <section class="card">
+      <h2>STR Permit &amp; HOT Tax Ledger (9% Rate)</h2>
+      <table>
+        <thead><tr><th>Permit</th><th>Address</th><th>Status</th><th>HOT Variance</th><th>Violations</th><th>Action</th></tr></thead>
+        <tbody id="perm-body"></tbody>
+      </table>
+    </section>
+    <section class="card">
+      <h2>Register STR Permit</h2>
+      <label>Permit No</label><input id="f-no" value="STR-2026-104">
+      <label>Parcel ID</label><input id="f-par" value="PARCEL-6012-D">
+      <label>Address</label><input id="f-addr" value="405 Birch Ct">
+      <label>Gross Receipts ($)</label><input id="f-gr" type="number" value="20000">
+      <label>HOT Remitted ($)</label><input id="f-hot" type="number" value="1800">
+      <button class="btn" id="btn-add" type="button">Add Permit</button>
+    </section>
+  </main>
+  <footer>Powered by <a href="https://agints.com" target="_blank">agints.</a> &middot; Apache 2.0 Lite Core &middot; Need GIS parcel validation, automated notices &amp; SSO? Email <a href="mailto:info@agints.com">info@agints.com</a>.</footer>
+  <script>
+    const fmt = n => '$' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    async function flagViolation(no) {
+      await fetch(`/api/permits/${encodeURIComponent(no)}/violation`, { method: 'POST' });
+      load();
+    }
+    window.flagViolation = flagViolation;
+    async function load() {
+      const r = await fetch('/api/permits');
+      const d = await r.json();
+      document.getElementById('perm-body').innerHTML = d.permits.map(p => `
+        <tr>
+          <td><code>${p.permit_no}</code></td><td>${p.address}</td><td><strong>${p.status}</strong></td>
+          <td>${fmt(p.hot_variance_usd)}</td><td>${p.violations}</td>
+          <td><button class="btn-sm" onclick="flagViolation('${p.permit_no}')">+ Violation</button></td>
+        </tr>`).join('');
+    }
+    document.getElementById('btn-add').onclick = async () => {
+      await fetch('/api/permits', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          permit_no: document.getElementById('f-no').value,
+          parcel_id: document.getElementById('f-par').value,
+          address: document.getElementById('f-addr').value,
+          gross_receipts_usd: Number(document.getElementById('f-gr').value),
+          hot_remitted_usd: Number(document.getElementById('f-hot').value),
+        }),
+      });
+      load();
+    };
+    load();
+  </script>
+</body>
+</html>

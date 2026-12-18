@@ -1,0 +1,8 @@
+services:
+  str-compliance-lite:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - STR_DB_PATH=/tmp/str_compliance_lite.db
+    restart: unless-stopped
